@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0f15" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>StoryStage — Interactive Visual Book Reader</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <div>
+        <h1 class="brand-name">StoryStage</h1>
+        <p class="brand-tagline">Upload a book. Watch every moment come alive.</p>
+      </div>
+    </div>
+
+    <nav class="topbar-actions" aria-label="Primary actions">
+      <select id="storySelect" class="control-select" aria-label="Choose a story">
+        <option value="clockmaker">The Clockmaker's Secret</option>
+        <option value="harbor">Lanterns Over Harbor Street</option>
+        <option value="ravenhill">Midnight at Ravenhill</option>
+      </select>
+      <button id="uploadBtn" class="btn btn-primary" type="button">
+        Upload .txt / .pdf
+      </button>
+      <input id="fileUploadInput" type="file" accept=".txt,.pdf,text/plain,application/pdf" style="display:none" />
+      <button id="openPasteBtn" class="btn btn-secondary" type="button">Paste Text</button>
+      <button id="layoutToggleBtn" class="btn btn-ghost" type="button" aria-pressed="false">Cinema Mode</button>
+    </nav>
+  </header>
+
+  <main id="workspace" class="workspace">
+    <!-- Live Visual Stage -->
+    <section class="stage-panel" aria-label="Visual scene stage">
+      <div id="sceneStage" class="scene-stage">
+        <!-- Dynamic Background SVG -->
+        <div id="bgLayer" class="bg-layer" aria-hidden="true"></div>
+        <!-- Ambient Particles -->
+        <div id="particleLayer" class="particle-layer" aria-hidden="true"></div>
+        <!-- Lighting / Mood Vignette -->
+        <div class="mood-overlay" aria-hidden="true"></div>
+
+        <!-- Multi-Character Cast Layer -->
+        <div id="castLayer" class="cast-layer" aria-live="polite"></div>
+
+        <!-- Stage Status HUD -->
+        <div class="stage-hud">
+          <div class="hud-chip"><span class="hud-label">Scene</span> <strong id="hudScene">Rainy Library</strong></div>
+          <div class="hud-chip"><span class="hud-label">On Stage</span> <strong id="hudChar">Mina</strong></div>
+          <div class="hud-chip hud-mood"><span class="mood-dot" id="moodDot"></span> <strong id="hudMood">Curious</strong></div>
+          <div class="hud-chip"><span class="hud-label">Action</span> <strong id="hudAction">Holding a book</strong></div>
+        </div>
+
+        <!-- Cinema Mode Subtitle Overlay -->
+        <div id="cinemaSubtitle" class="cinema-subtitle" aria-live="polite"></div>
+      </div>
+
+      <!-- Discovered Cast Bar -->
+      <div class="cast-bar-wrap" aria-label="Characters in this book">
+        <span class="cast-bar-label">Cast:</span>
+        <div id="castBar" class="cast-bar"></div>
+      </div>
+    </section>
+
+    <!-- Book Reader Panel -->
+    <section class="reader-panel" aria-label="Book text reader">
+      <div class="reader-header">
+        <div>
+          <h2 id="storyTitle" class="story-title">The Clockmaker's Secret</h2>
+          <p id="storyMeta" class="story-meta">Beat 1 of 10</p>
+        </div>
+        <div class="font-controls" aria-label="Text size">
+          <button id="fontDownBtn" class="btn-icon" type="button" title="Smaller text">A-</button>
+          <button id="fontUpBtn" class="btn-icon" type="button" title="Larger text">A+</button>
+        </div>
+      </div>
+
+      <div id="bookPage" class="book-page" role="region" aria-label="Story lines"></div>
+
+      <div class="reader-controls">
+        <div class="progress-track" aria-hidden="true">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+
+        <div class="controls-row">
+          <button id="prevBtn" class="btn btn-secondary" type="button">← Previous</button>
+          <button id="autoBtn" class="btn btn-primary" type="button">Auto-Read</button>
+          <button id="nextBtn" class="btn btn-secondary" type="button">Next →</button>
+        </div>
+        <p class="hint-text">Click any sentence to jump there, or use <strong>←</strong> / <strong>→</strong> / <strong>Space</strong>.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Paste Your Own Text Modal -->
+  <dialog id="pasteDialog" class="paste-dialog">
+    <form method="dialog" id="pasteForm" class="paste-form">
+      <div class="dialog-header">
+        <h2>Paste Your Own Book or Chapter</h2>
+        <button id="closePasteBtn" class="btn-icon" type="button" aria-label="Close">×</button>
+      </div>
+      <p class="dialog-desc">
+        StoryStage automatically extracts characters, builds a unique look for each one, detects the scene, and animates their actions and emotions as you read.
+      </p>
+      <label class="field-label" for="customTitle">Title</label>
+      <input id="customTitle" class="text-input" type="text" placeholder="e.g. Chapter 1: The Great Hall" />
+
+      <label class="field-label" for="customText">Text</label>
+      <textarea id="customText" class="text-area" rows="8" placeholder="Paste any chapter here... You can also upload a full .txt file using the Upload .txt Book button!"></textarea>
+
+      <div class="dialog-actions">
+        <button id="cancelPasteBtn" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="loadCustomBtn" class="btn btn-primary" type="submit">Create Visual Book</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
