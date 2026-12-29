@@ -1,73 +1,3 @@
-const PRESET_CHARACTERS = {
-  mina: {
-    name: "Mina", skin: "#f3c6a5", hairLight: "#5d3b2e", hairDark: "#2b1914",
-    outfitTop: "#3d5a80", outfitBottom: "#253852", accent: "#e07a5f", glasses: false
-  },
-  arlo: {
-    name: "Arlo", skin: "#e3b08c", hairLight: "#33394a", hairDark: "#191c24",
-    outfitTop: "#3f6a58", outfitBottom: "#244035", accent: "#f0b45c", glasses: false
-  },
-  theo: {
-    name: "Theo", skin: "#f0c2a2", hairLight: "#23252f", hairDark: "#111218",
-    outfitTop: "#3a2d4c", outfitBottom: "#1e1629", accent: "#c94c4c", glasses: true
-  },
-  elena: {
-    name: "Elena", skin: "#e8b896", hairLight: "#7c4b2d", hairDark: "#3e2213",
-    outfitTop: "#3a2d4c", outfitBottom: "#1e1629", accent: "#e09f3e", glasses: false
-  }
-};
-
-const PALETTES = {
-  skins: ["#f5cbb0", "#e6b38f", "#d29972", "#b57c56", "#f2d2be"],
-  hairs: [
-    ["#272936", "#12131a"], ["#6a432e", "#361f14"], ["#9e552e", "#5b2d14"],
-    ["#4b3b52", "#221926"], ["#c2975c", "#7d5b2d"], ["#3d3f40", "#1b1c1d"]
-  ],
-  outfits: [
-    ["#3a2d4c", "#1e1629"], ["#3d5a80", "#22344c"], ["#3f6a58", "#233d32"],
-    ["#6e3b3b", "#3d1e1e"], ["#514a66", "#2c273b"], ["#2e5063", "#182d38"]
-  ],
-  accents: ["#c94c4c", "#e09f3e", "#5c9ead", "#d97b54", "#81b29a", "#a385bd"]
-};
-
-const STOP_WORDS = new Set([
-  "The", "And", "But", "For", "Nor", "Yet", "She", "Her", "His", "Him", "They", "Them",
-  "Their", "This", "That", "These", "Those", "There", "Here", "When", "Where", "What",
-  "Which", "While", "After", "Before", "About", "Above", "Again", "Against", "Along",
-  "Around", "Because", "Behind", "Below", "Between", "Could", "Would", "Should",
-  "Every", "First", "Found", "Great", "Inside", "Into", "Just", "Like", "Little",
-  "Look", "Looked", "More", "Most", "Much", "Never", "Night", "Once", "Only", "Open",
-  "Other", "Over", "Rain", "Said", "Same", "Slowly", "Some", "Something", "Still",
-  "Suddenly", "Then", "Through", "Time", "Together", "Under", "Until", "Very", "Walked",
-  "With", "Without", "Chapter", "Page", "Monday", "Tuesday", "Wednesday", "Thursday",
-  "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "June", "July",
-  "August", "September", "October", "November", "December", "London", "England", "Street",
-  "Road", "House", "Hall", "Room", "Door", "Dark", "Light", "Good", "Well", "Yes", "No",
-  "Mrs", "Miss", "Prof", "Professor", "Uncle", "Aunt", "Lord", "Lady", "Sir", "Madam",
-  "Master", "Doctor", "Number", "Four", "Privet", "Drive", "Boy", "Girl", "Man", "Woman",
-  "People", "Thing", "Things", "Nothing", "Everything", "Everyone", "Someone", "Perhaps",
-  "Maybe", "Really", "Actually", "Anyway", "Though", "Morning", "Evening", "Afternoon",
-  "Year", "Years", "Day", "Days", "Home", "Away", "Down", "Back", "Now", "Even", "Right",
-  "Left", "Thank", "Please", "Hello", "Hogwarts", "Muggles", "Muggle"
-]);
-
-const TITLE_WORDS = new Set([
-  "Mr", "Mrs", "Ms", "Miss", "Dr", "Prof", "Professor", "Uncle", "Aunt", "Lord", "Lady", "Sir", "Madam"
-]);
-
-function escapeRegex(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function normalizeTitleName(raw) {
-  const cleaned = raw.replace(/\s+/g, " ").trim();
-  const match = cleaned.match(/^(Mr|Mrs|Ms|Miss|Dr|Prof|Professor|Uncle|Aunt|Lord|Lady|Sir|Madam)\.?\s+([A-Z][a-z]{2,18})$/);
-  if (!match) return cleaned;
-  const [, title, surname] = match;
-  const needsDot = ["Mr", "Mrs", "Ms", "Dr", "Prof"].includes(title);
-  return `${title}${needsDot ? "." : ""} ${surname}`;
-}
-
 const MOODS = {
   curious:    { label: "Curious",    color: "#7cc4fa", eyeRy: 9.5, browL: "M124 120 Q138 112 150 121", browR: "M170 122 Q182 117 196 122", mouth: "M148 171 Q160 175 172 170", blush: 0.2,  tear: 0, fx: "" },
   happy:      { label: "Happy",      color: "#ffd166", eyeRy: 8,   browL: "M124 119 Q138 111 150 119", browR: "M170 119 Q182 111 196 119", mouth: "M142 167 Q160 186 178 167", blush: 0.42, tear: 0, fx: "sparkle" },
@@ -79,6 +9,7 @@ const MOODS = {
 };
 
 const SCENES = {
+  book: { label: "The Reading Room", particles: "dust", count: 12 },
   library: { label: "Rainy Library", particles: "dust", count: 16 },
   castle:  { label: "Candlelit Great Hall", particles: "candle", count: 16 },
   forest:  { label: "Moonlit Forest", particles: "firefly", count: 18 },
@@ -167,101 +98,6 @@ let autoTimer = null;
 let currentSceneKey = "";
 let fontSizeRem = 1.1;
 
-function hashString(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) {
-    h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  }
-  return h;
-}
-
-function buildCharacterProfile(name, fullText) {
-  const key = name.toLowerCase();
-  if (PRESET_CHARACTERS[key]) return PRESET_CHARACTERS[key];
-  const h = hashString(name);
-  const hair = PALETTES.hairs[h % PALETTES.hairs.length];
-  const outfit = PALETTES.outfits[(h >>> 3) % PALETTES.outfits.length];
-  const hasGlasses = /harry|potter|dumbledore|mcgonagall|glasses|spectacles/.test(
-    fullText.toLowerCase().includes(key) && key === "harry" ? "harry" : ""
-  ) || /glasses|spectacles/.test(
-    new RegExp(`${key}[^.!?]{0,40}(glasses|spectacles)|(glasses|spectacles)[^.!?]{0,40}${key}`, "i").test(fullText) ? "glasses" : ""
-  );
-
-  return {
-    name,
-    skin: PALETTES.skins[(h >>> 1) % PALETTES.skins.length],
-    hairLight: hair[0],
-    hairDark: hair[1],
-    outfitTop: outfit[0],
-    outfitBottom: outfit[1],
-    accent: PALETTES.accents[(h >>> 5) % PALETTES.accents.length],
-    glasses: hasGlasses
-  };
-}
-
-function extractCharacters(rawText) {
-  const titledCounts = new Map();
-  const singleCounts = new Map();
-  const surnamesWithTitle = new Set();
-
-  // 1) Handle "Mr. and Mrs. Dursley" style coordinated titles
-  const pairRegex = /\b(Mr|Mrs|Ms|Miss|Dr|Prof|Professor|Uncle|Aunt|Lord|Lady|Sir|Madam)\.?\s+and\s+(Mr|Mrs|Ms|Miss|Dr|Prof|Professor|Uncle|Aunt|Lord|Lady|Sir|Madam)\.?\s+([A-Z][a-z]{2,18})\b/g;
-  let pairMatch;
-  while ((pairMatch = pairRegex.exec(rawText)) !== null) {
-    const [, t1, t2, surname] = pairMatch;
-    if (STOP_WORDS.has(surname) || TITLE_WORDS.has(surname)) continue;
-    const n1 = normalizeTitleName(`${t1} ${surname}`);
-    const n2 = normalizeTitleName(`${t2} ${surname}`);
-    titledCounts.set(n1, (titledCounts.get(n1) || 0) + 1);
-    titledCounts.set(n2, (titledCounts.get(n2) || 0) + 1);
-    surnamesWithTitle.add(surname);
-  }
-
-  // 2) Detect titled names like "Mr. Dursley", "Mrs. Dursley", "Professor McGonagall"
-  const titledRegex = /\b(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor|Uncle|Aunt|Lord|Lady|Sir|Madam)\.?\s+[A-Z][a-z]{2,18}\b/g;
-  let titledMatch;
-  while ((titledMatch = titledRegex.exec(rawText)) !== null) {
-    const normalized = normalizeTitleName(titledMatch[0]);
-    const parts = normalized.split(" ");
-    const surname = parts[parts.length - 1];
-    if (STOP_WORDS.has(surname) || TITLE_WORDS.has(surname)) continue;
-    titledCounts.set(normalized, (titledCounts.get(normalized) || 0) + 1);
-    surnamesWithTitle.add(surname);
-  }
-
-  // 3) Detect standalone first names (excluding titles, stop words, and bare surnames already titled)
-  const strippedText = rawText.replace(pairRegex, " ").replace(titledRegex, " ");
-  const singleMatches = strippedText.match(/\b[A-Z][a-z]{2,15}\b/g) || [];
-  for (const word of singleMatches) {
-    if (STOP_WORDS.has(word) || TITLE_WORDS.has(word)) continue;
-    if (surnamesWithTitle.has(word)) continue;
-    singleCounts.set(word, (singleCounts.get(word) || 0) + 1);
-  }
-
-  const combined = new Map();
-  for (const [name, count] of titledCounts.entries()) {
-    combined.set(name, count);
-  }
-  for (const [name, count] of singleCounts.entries()) {
-    if (count >= 2) combined.set(name, count);
-  }
-
-  const sorted = [...combined.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([name]) => name);
-
-  if (sorted.length === 0) {
-    return { mina: PRESET_CHARACTERS.mina };
-  }
-
-  const chars = {};
-  for (const name of sorted) {
-    chars[name.toLowerCase()] = buildCharacterProfile(name, rawText);
-  }
-  return chars;
-}
-
 function getSceneSvg(sceneKey) {
   switch (sceneKey) {
     case "castle":
@@ -281,6 +117,7 @@ function getSceneSvg(sceneKey) {
         <rect x="0" y="485" width="900" height="115" fill="#181218"/>
         <rect x="60" y="470" width="780" height="24" rx="4" fill="#3a2824"/>
       </svg>`;
+    case "book":
     case "library":
       return `<svg viewBox="0 0 900 600" preserveAspectRatio="xMidYMid slice">
         <defs>
@@ -461,18 +298,46 @@ function renderCastBar() {
   });
 }
 
-function renderBookLines() {
+const pageSize = 60;
+let pageStart = -1;
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function renderBookLines(start) {
+  pageStart = start;
   storyTitle.textContent = currentStory.title;
-  bookPage.innerHTML = "";
-  currentStory.beats.forEach((beat, idx) => {
+  const lines = currentStory.beats.slice(start, start + pageSize).map((beat, linesIndex) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "beat-line";
-    btn.innerHTML = `${beat.text}<span class="beat-line-tag">${SCENES[beat.scene]?.label || beat.scene} · ${MOODS[beat.mood]?.label || beat.mood} · ${beat.chars.map(k => currentStory.characters[k]?.name || k).join(", ")}</span>`;
-    btn.addEventListener("click", () => goToBeat(idx));
-    bookPage.appendChild(btn);
+    btn.textContent = beat.text;
+    btn.value = String(start + linesIndex);
+    return btn;
   });
+  bookPage.replaceChildren(...lines);
+  function pageLink(label, target, position) {
+    const link = document.createElement("button");
+    link.type = "button";
+    link.className = "btn btn-secondary page-link";
+    link.textContent = label;
+    link.addEventListener("click", () => {
+      stopAutoRead();
+      goToBeat(target);
+      bookPage.querySelector(".active").focus({ preventScroll: true });
+    });
+    bookPage.insertAdjacentElement(position, link);
+  }
+  if (start > 0) pageLink("Previous page", start - 1, "afterbegin");
+  if (start + pageSize < currentStory.beats.length) {
+    pageLink("Continue reading", start + pageSize, "beforeend");
+  }
 }
+
+bookPage.addEventListener("click", event => {
+  const line = event.target.closest(".beat-line");
+  if (!line) return;
+  stopAutoRead();
+  goToBeat(Number(line.value));
+});
 
 function renderCastOnStage(beat) {
   const charKeys = beat.chars.slice(0, 3);
@@ -483,28 +348,65 @@ function renderCastOnStage(beat) {
   };
   const slots = slotMap[charKeys.length] || ["slot-center"];
 
-  castLayer.innerHTML = "";
+  const previous = new Map(Array.from(castLayer.children, node => [node.dataset.key, node]));
   charKeys.forEach((key, idx) => {
     const profile = currentStory.characters[key] || PRESET_CHARACTERS.mina;
     const isActive = key === beat.active;
-    const slotEl = document.createElement("div");
+    const slotEl = previous.get(key) || document.createElement("div");
+    previous.delete(key);
+    slotEl.dataset.key = key;
     slotEl.className = `character-slot ${slots[idx]} ${isActive ? `is-active action-${beat.action}` : "action-idle"}`;
+    const portrait = portraitFor(key);
+    const pose = [beat.mood, isActive, beat.prop, portrait].join(":");
+    if (slotEl.dataset.pose === pose) return;
+    slotEl.dataset.pose = pose;
     slotEl.innerHTML = `
-      ${buildCharacterSvg(profile, beat.mood, isActive, beat.prop)}
+      ${portrait ? '<img class="portrait" alt="">' : buildCharacterSvg(profile, beat.mood, isActive, beat.prop)}
       <span class="char-nameplate">${profile.name}</span>
     `;
-    castLayer.appendChild(slotEl);
+    if (portrait && slotEl.querySelector(".portrait")) slotEl.querySelector(".portrait").src = portrait;
+    if (!slotEl.parentNode) castLayer.appendChild(slotEl);
   });
+  previous.forEach(node => node.remove());
 }
 
-function goToBeat(index) {
+// Only follow user scrolling. A programmatic jump must never select another line.
+let trackingScroll = false;
+let scrollTimer;
+function followReader() {
+  trackingScroll = true;
+  stopAutoRead();
+  stopVoice();
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => trackingScroll = false, 800);
+}
+bookPage.addEventListener("wheel", followReader, {passive:true});
+bookPage.addEventListener("touchmove", followReader, {passive:true});
+bookPage.addEventListener("scroll", () => {
+  if (!trackingScroll) return;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    trackingScroll = false;
+    const rect = bookPage.getBoundingClientRect();
+    const eye = rect.top + rect.height * .35;
+    const lines = [...bookPage.querySelectorAll(".beat-line")];
+    const atEnd = bookPage.scrollTop + bookPage.clientHeight >= bookPage.scrollHeight - 1;
+    const line = atEnd ? lines.at(-1) : lines.find(node => node.getBoundingClientRect().bottom >= eye);
+    if (line && Number(line.value) !== currentIndex) goToBeat(Number(line.value), false);
+  }, 160);
+}, {passive:true});
+
+function goToBeat(index, scroll = true) {
+  trackingScroll = false;
+  clearTimeout(scrollTimer);
   const total = currentStory.beats.length;
   currentIndex = Math.max(0, Math.min(index, total - 1));
   const beat = currentStory.beats[currentIndex];
+  onPosition(beat);
 
   if (beat.scene !== currentSceneKey) {
     currentSceneKey = beat.scene;
-    bgLayer.innerHTML = getSceneSvg(beat.scene);
+    showBackdrop(beat.scene);
     renderParticles(beat.scene);
   }
 
@@ -516,22 +418,34 @@ function goToBeat(index) {
   hudMood.textContent = MOODS[beat.mood]?.label || "Curious";
   hudAction.textContent = beat.actionLabel || "Reacting";
   cinemaSubtitle.textContent = beat.text;
-  storyMeta.textContent = `Beat ${currentIndex + 1} of ${total}`;
+  cinemaSubtitle.scrollTop = 0;
+  storyMeta.textContent = `${currentIndex + 1} of ${total} · ${Math.round((currentIndex+1)*100/total)}%`;
   progressFill.style.width = `${((currentIndex + 1) / total) * 100}%`;
 
   prevBtn.disabled = currentIndex === 0;
   nextBtn.disabled = currentIndex === total - 1;
 
-  bookPage.querySelectorAll(".beat-line").forEach((el, idx) => {
-    const active = idx === currentIndex;
-    el.classList.toggle("active", active);
-    if (active) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  });
+  const start = Math.floor(currentIndex / pageSize) * pageSize;
+  const changedPage = pageStart !== start;
+  if (changedPage) renderBookLines(start);
+  const previous = bookPage.querySelector(".active");
+  previous?.classList.remove("active");
+  previous?.removeAttribute("aria-current");
+  const line = bookPage.children[currentIndex - start + Number(start > 0)];
+  line.classList.add("active");
+  line.setAttribute("aria-current", "true");
+  const offset = line.getBoundingClientRect().top - bookPage.getBoundingClientRect().top;
+  if (scroll && (changedPage || offset < 0 || offset + line.offsetHeight > bookPage.clientHeight)) {
+    bookPage.scrollTo({
+      top: bookPage.scrollTop + offset - 12,
+      behavior: changedPage || reducedMotion.matches ? "instant" : "smooth"
+    });
+  }
 }
 
 function stopAutoRead() {
   if (autoTimer) {
-    clearInterval(autoTimer);
+    clearTimeout(autoTimer);
     autoTimer = null;
   }
   autoBtn.textContent = "Auto-Read";
@@ -539,154 +453,46 @@ function stopAutoRead() {
 
 function toggleAutoRead() {
   if (autoTimer) { stopAutoRead(); return; }
+  stopVoice();
   autoBtn.textContent = "Pause Auto";
-  autoTimer = setInterval(() => {
-    if (currentIndex < currentStory.beats.length - 1) goToBeat(currentIndex + 1);
+  scheduleNextBeat();
+}
+
+function scheduleNextBeat() {
+  const words = currentStory.beats[currentIndex].text.split(/\s+/).length;
+  autoTimer = setTimeout(() => {
+    if (currentIndex < currentStory.beats.length - 1) {
+      goToBeat(currentIndex + 1);
+      scheduleNextBeat();
+    }
     else stopAutoRead();
-  }, 3800);
+  }, Math.max(2200, words * 300 + 500));
 }
 
-function analyzeTextToStory(title, rawText) {
-  const characters = extractCharacters(rawText);
-  const charKeys = Object.keys(characters);
-
-  const sentences = rawText
-    .replace(/\s+/g, " ")
-    .match(/[^.!?]+[.!?]*/g)
-    ?.map(s => s.trim())
-    .filter(s => s.length > 4)
-    .slice(0, 180) || [];
-
-  let activeScene = "castle";
-  let lastChars = [charKeys[0]];
-
-  const beats = sentences.map(sentence => {
-    const s = sentence.toLowerCase();
-
-    if (/hogwarts|castle|great hall|candle|wand|spell|wizard|magic|hall/.test(s)) activeScene = "castle";
-    else if (/forest|tree|pine|wood|forbidden/.test(s)) activeScene = "forest";
-    else if (/rain|storm|ocean|sea|pier|harbor|boat/.test(s)) activeScene = "harbor";
-    else if (/sunset|roof|sky|horizon|morning|dawn/.test(s)) activeScene = "rooftop";
-    else if (/cafe|coffee|tea|pub|shop/.test(s)) activeScene = "cafe";
-    else if (/library|book|page|shelf|desk|clock/.test(s)) activeScene = "library";
-    else if (/night|star|moon|dark|street|midnight/.test(s)) activeScene = "night";
-
-    const mentioned = charKeys.filter(k => {
-      // Handle "Mr. and Mrs. Dursley" matching both Mr. Dursley and Mrs. Dursley
-      const titleParts = k.match(/^([a-z]+)\.?\s+([a-z]+)$/);
-      if (titleParts) {
-        const [, title, surname] = titleParts;
-        const directRe = new RegExp(`\\b${escapeRegex(title)}\\.?\\s+${escapeRegex(surname)}\\b`, "i");
-        const pairRe = new RegExp(`\\b${escapeRegex(title)}\\.?\\s+and\\s+[a-z]+\\.?\\s+${escapeRegex(surname)}\\b`, "i");
-        const pairSecondRe = new RegExp(`\\b[a-z]+\\.?\\s+and\\s+${escapeRegex(title)}\\.?\\s+${escapeRegex(surname)}\\b`, "i");
-        return directRe.test(sentence) || pairRe.test(sentence) || pairSecondRe.test(sentence);
-      }
-      return new RegExp(`\\b${escapeRegex(k)}\\b`, "i").test(sentence);
-    });
-    const chars = mentioned.length > 0 ? mentioned.slice(0, 3) : lastChars;
-    lastChars = chars;
-    const active = chars[0];
-
-    let mood = "curious", action = "read", actionLabel = "Reacting", prop = "";
-    if (/happy|smile|smiled|laugh|joy|warm|relief|grin|cheer/.test(s)) { mood = "happy"; action = "happy"; actionLabel = "Smiling warmly"; }
-    else if (/cry|sad|tear|miss|alone|sorry|lost/.test(s)) { mood = "sad"; action = "sad"; actionLabel = "Looking down"; }
-    else if (/scared|fear|afraid|dark|cold|shadow|trembl|nervous/.test(s)) { mood = "scared"; action = "scared"; actionLabel = "Shivering softly"; }
-    else if (/suddenly|shock|surprise|gasp|whoa|!/.test(s)) { mood = "surprised"; action = "gasp"; actionLabel = "Surprised gasp"; }
-    else if (/think|wonder|why|maybe|remember|thought/.test(s)) { mood = "thoughtful"; action = "think"; actionLabel = "Thinking deeply"; }
-    else if (/must|will|brave|fight|run|resolve|finally/.test(s)) { mood = "determined"; action = "walk"; actionLabel = "Moving forward"; }
-
-    if (/wand|spell|cast|magic|spark/.test(s)) { action = "cast"; actionLabel = "Casting a spell"; prop = "wand"; }
-    else if (/wave|hello|greet/.test(s)) { action = "wave"; actionLabel = "Waving"; }
-    else if (/book|read|page/.test(s)) prop = "book";
-    else if (/letter|note|message|owl/.test(s)) prop = "letter";
-    else if (/lantern|light|lamp|candle/.test(s)) prop = "lantern";
-
-    return { text: sentence, scene: activeScene, chars, active, mood, action, actionLabel, prop };
-  });
-
-  if (beats.length === 0) {
-    beats.push({
-      text: rawText.trim().slice(0, 260) || "No readable sentences found.",
-      scene: activeScene,
-      chars: [charKeys[0]],
-      active: charKeys[0],
-      mood: "curious",
-      action: "read",
-      actionLabel: "Reading",
-      prop: "book"
-    });
-  }
-
-  return { title: title.trim() || "Uploaded Book", characters, beats };
-}
-
-function loadStory(storyObj) {
+function loadStory(storyObj, id = storySelect.value) {
+  bookId = id;
+  resetArtwork();
+  storySelect.value = id;
   stopAutoRead();
   currentStory = storyObj;
   currentSceneKey = "";
+  castLayer.replaceChildren();
   renderCastBar();
-  renderBookLines();
-  goToBeat(0);
+  pageStart = -1;
+  goToBeat(progress().index || 0);
 }
 
 // Event listeners
-storySelect.addEventListener("change", () => loadStory(STORIES[storySelect.value]));
+storySelect.addEventListener("change", () => openBook(storySelect.value));
 
 uploadBtn.addEventListener("click", () => {
   fileUploadInput.click();
 });
 
-fileUploadInput.addEventListener("change", async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const title = file.name.replace(/\.[^.]+$/, "");
-  const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-
-  try {
-    if (isPdf) {
-      if (!window.pdfjsLib) {
-        alert("PDF reader library failed to load. Please check your internet connection or use http://localhost:8090.");
-        return;
-      }
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-      storyMeta.textContent = "Reading PDF…";
-      const arrayBuffer = await file.arrayBuffer();
-      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      const maxPages = Math.min(pdf.numPages, 20);
-      let fullText = "";
-
-      for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
-        storyMeta.textContent = `Reading PDF page ${pageNum} of ${maxPages}…`;
-        const page = await pdf.getPage(pageNum);
-        const content = await page.getTextContent();
-        fullText += content.items.map(item => item.str).join(" ") + " ";
-      }
-
-      if (!fullText.trim()) {
-        storyMeta.textContent = `Beat ${currentIndex + 1} of ${currentStory.beats.length}`;
-        alert("Could not find readable text in this PDF (it may be a scanned image PDF).");
-        return;
-      }
-      loadStory(analyzeTextToStory(title, fullText));
-    } else {
-      storyMeta.textContent = "Reading text file…";
-      const text = await file.text();
-      if (!text.trim()) {
-        storyMeta.textContent = `Beat ${currentIndex + 1} of ${currentStory.beats.length}`;
-        alert("This text file appears to be empty.");
-        return;
-      }
-      loadStory(analyzeTextToStory(title, text));
-    }
-  } catch (err) {
-    storyMeta.textContent = `Beat ${currentIndex + 1} of ${currentStory.beats.length}`;
-    alert(`Could not read that file: ${err?.message || "unknown error"}.\n\nTip: Open the app at http://localhost:8090 instead of double-clicking index.html.`);
-    console.error(err);
-  } finally {
-    fileUploadInput.value = "";
-  }
+fileUploadInput.addEventListener("change", async () => {
+  const file = fileUploadInput.files[0];
+  fileUploadInput.value = "";
+  if (file) importBook(file.name.replace(/\.[^.]+$/, ""), file);
 });
 
 prevBtn.addEventListener("click", () => { stopAutoRead(); goToBeat(currentIndex - 1); });
@@ -695,18 +501,19 @@ autoBtn.addEventListener("click", toggleAutoRead);
 
 layoutToggleBtn.addEventListener("click", () => {
   const isCinema = workspace.classList.toggle("cinema-mode");
+  if (!isCinema) goToBeat(currentIndex);
   layoutToggleBtn.setAttribute("aria-pressed", String(isCinema));
-  layoutToggleBtn.textContent = isCinema ? "Split View" : "Cinema Mode";
+  layoutToggleBtn.textContent = isCinema ? "Split view" : "Cinema";
 });
 
 fontUpBtn.addEventListener("click", () => {
   fontSizeRem = Math.min(1.5, +(fontSizeRem + 0.08).toFixed(2));
-  document.documentElement.style.setProperty("--reader-font-size", `${fontSizeRem}rem`);
+  saveFont();
 });
 
 fontDownBtn.addEventListener("click", () => {
   fontSizeRem = Math.max(0.92, +(fontSizeRem - 0.08).toFixed(2));
-  document.documentElement.style.setProperty("--reader-font-size", `${fontSizeRem}rem`);
+  saveFont();
 });
 
 openPasteBtn.addEventListener("click", () => pasteDialog.showModal());
@@ -717,12 +524,12 @@ pasteForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const raw = customText.value.trim();
   if (!raw) return;
-  loadStory(analyzeTextToStory(customTitle.value, raw));
+  importBook(customTitle.value, raw);
   pasteDialog.close();
 });
 
 document.addEventListener("keydown", (e) => {
-  if (pasteDialog.open) return;
+  if (loading || !currentStory || document.querySelector("dialog[open]") || e.target.matches("select, input, textarea") || (e.key === " " && e.target.matches("button"))) return;
   if (e.key === "ArrowRight") { stopAutoRead(); goToBeat(currentIndex + 1); }
   else if (e.key === "ArrowLeft") { stopAutoRead(); goToBeat(currentIndex - 1); }
   else if (e.key === " ") {
@@ -731,7 +538,3 @@ document.addEventListener("keydown", (e) => {
     goToBeat(currentIndex + 1);
   }
 });
-
-// Init on Midnight at Ravenhill
-storySelect.value = "ravenhill";
-loadStory(STORIES.ravenhill);
